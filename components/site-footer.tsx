@@ -1,3 +1,4 @@
+import Link from "next/link";
 import React from "react";
 import { CurrencyInfo } from "@/types/interfaces";
 
@@ -18,6 +19,10 @@ const SiteFooter: React.FC<SiteFooterProps> = ({ currencies }) => {
   return (
     <>
       <div className="m-1 p-2 px-1 text-sm text-slate-500 dark:text-slate-400 md:text-base">
+        <Link className="underline" href="/how-to">
+          How to use?
+        </Link>
+        {" / "}
         <span className="cursor-pointer underline" onClick={() => window.information_modal.showModal()}>
           FAQ
         </span>

@@ -293,18 +293,21 @@ const ForexConverter: React.FC = () => {
 
   if (!fiat && !crypto) {
     return (
-      <div className="h-96">
-        {isLoading ? (
-          <p role="status">Loading rates…</p>
-        ) : (
-          <>
-            <p role="alert">Currency rates are temporarily unavailable.</p>
-            <button type="button" className="btn-xs btn mt-2" onClick={retryUnavailableRates}>
-              Try again
-            </button>
-          </>
-        )}
-      </div>
+      <>
+        <div className="h-96">
+          {isLoading ? (
+            <p role="status">Loading rates…</p>
+          ) : (
+            <>
+              <p role="alert">Currency rates are temporarily unavailable.</p>
+              <button type="button" className="btn-xs btn mt-2" onClick={retryUnavailableRates}>
+                Try again
+              </button>
+            </>
+          )}
+        </div>
+        <SiteFooter currencies={currencies} />
+      </>
     );
   }
 
