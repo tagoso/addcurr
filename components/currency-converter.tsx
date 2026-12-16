@@ -1,398 +1,312 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import FetchAPI from "@/lib/FetchAPI";
+import React, { useEffect, useState } from "react";
+import { fetchCryptoRates, fetchFiatRates } from "@/lib/FetchAPI";
 import CurrencyInput from "./currency-input";
 import SiteFooter from "./site-footer";
-import { ForexDataProps, Currency, CurrencyInfo } from "@/types/interfaces";
-import { isNumberObject } from "util/types";
+import type { Currency, CurrencyInfo, CurrencyValue } from "@/types/interfaces";
 
-// What this file exports to page
+type RateSource<T> =
+  | { status: "loading" }
+  | { status: "unavailable" }
+  | { status: "ready"; data: T };
+
+function useRateSource<T>(fetchRates: (signal: AbortSignal) => Promise<T>) {
+  const [source, setSource] = useState<RateSource<T>>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchRates(controller.signal).then(
+      (data) => {
+        if (!controller.signal.aborted) {
+          setSource({ status: "ready", data });
+        }
+      },
+      (error) => {
+        if (!controller.signal.aborted) {
+          console.error(error);
+          setSource({ status: "unavailable" });
+        }
+      }
+    );
+
+    return () => controller.abort();
+  }, [fetchRates, attempt]);
+
+  const retry = () => {
+    setSource({ status: "loading" });
+    setAttempt((previous) => previous + 1);
+  };
+
+  return { source, retry };
+}
+
 const ForexConverter: React.FC = () => {
-  // useState
-  const [forexData, setForexData] = useState<ForexDataProps | null>(null);
-  const [selectedBase, setSelectedBase] = useState<number | undefined>(undefined);
+  const { source: fiatSource, retry: retryFiat } = useRateSource(fetchFiatRates);
+  const { source: cryptoSource, retry: retryCrypto } = useRateSource(fetchCryptoRates);
   const [selectedName, setSelectedName] = useState<Currency>("USD");
-  const [hasForexDataBeenFetched, setHasForexDataBeenFetched] = useState<boolean>(false);
-  const [dateUpdate, setDateUpdate] = useState<string>("");
-  const [isDisabled, setIsDisabled] = useState<boolean>(false);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
 
   // useState for user input value
-  const [usdValue, setUsdValue] = useState<number | undefined>(undefined);
-  const [eurValue, setEurValue] = useState<number | undefined>(undefined);
-  const [cnyValue, setCnyValue] = useState<number | undefined>(undefined);
-  const [jpyValue, setJpyValue] = useState<number | undefined>(undefined);
-  const [gbpValue, setGbpValue] = useState<number | undefined>(undefined);
-  const [audValue, setAudValue] = useState<number | undefined>(undefined);
-  const [inrValue, setInrValue] = useState<number | undefined>(undefined);
-  const [brlValue, setBrlValue] = useState<number | undefined>(undefined);
-  const [zarValue, setZarValue] = useState<number | undefined>(undefined);
-  const [chfValue, setChfValue] = useState<number | undefined>(undefined);
-  const [sekValue, setSekValue] = useState<number | undefined>(undefined);
-  const [cadValue, setCadValue] = useState<number | undefined>(undefined);
-  const [rubValue, setRubValue] = useState<number | undefined>(undefined);
-  const [mxnValue, setMxnValue] = useState<number | undefined>(undefined);
-  const [tryValue, setTryValue] = useState<number | undefined>(undefined);
-  const [sarValue, setSarValue] = useState<number | undefined>(undefined);
-  const [myrValue, setMyrValue] = useState<number | undefined>(undefined);
-  const [nzdValue, setNzdValue] = useState<number | undefined>(undefined);
-  const [thbValue, setThbValue] = useState<number | undefined>(undefined);
-  const [phpValue, setPhpValue] = useState<number | undefined>(undefined);
-  const [ngnValue, setNgnValue] = useState<number | undefined>(undefined);
-  const [btcValue, setBtcValue] = useState<number | undefined>(undefined);
-  const [ethValue, setEthValue] = useState<number | undefined>(undefined);
-  const [bnbValue, setBnbValue] = useState<number | undefined>(undefined);
-  const [solValue, setSolValue] = useState<number | undefined>(undefined);
-  const [xrpValue, setXrpValue] = useState<number | undefined>(undefined);
-  const [icpValue, setIcpValue] = useState<number | undefined>(undefined);
+  const [usdValue, setUsdValue] = useState<CurrencyValue>(undefined);
+  const [eurValue, setEurValue] = useState<CurrencyValue>(undefined);
+  const [cnyValue, setCnyValue] = useState<CurrencyValue>(undefined);
+  const [jpyValue, setJpyValue] = useState<CurrencyValue>(undefined);
+  const [gbpValue, setGbpValue] = useState<CurrencyValue>(undefined);
+  const [audValue, setAudValue] = useState<CurrencyValue>(undefined);
+  const [inrValue, setInrValue] = useState<CurrencyValue>(undefined);
+  const [brlValue, setBrlValue] = useState<CurrencyValue>(undefined);
+  const [zarValue, setZarValue] = useState<CurrencyValue>(undefined);
+  const [chfValue, setChfValue] = useState<CurrencyValue>(undefined);
+  const [sekValue, setSekValue] = useState<CurrencyValue>(undefined);
+  const [cadValue, setCadValue] = useState<CurrencyValue>(undefined);
+  const [rubValue, setRubValue] = useState<CurrencyValue>(undefined);
+  const [mxnValue, setMxnValue] = useState<CurrencyValue>(undefined);
+  const [tryValue, setTryValue] = useState<CurrencyValue>(undefined);
+  const [sarValue, setSarValue] = useState<CurrencyValue>(undefined);
+  const [myrValue, setMyrValue] = useState<CurrencyValue>(undefined);
+  const [nzdValue, setNzdValue] = useState<CurrencyValue>(undefined);
+  const [thbValue, setThbValue] = useState<CurrencyValue>(undefined);
+  const [phpValue, setPhpValue] = useState<CurrencyValue>(undefined);
+  const [ngnValue, setNgnValue] = useState<CurrencyValue>(undefined);
+  const [btcValue, setBtcValue] = useState<CurrencyValue>(undefined);
+  const [ethValue, setEthValue] = useState<CurrencyValue>(undefined);
+  const [bnbValue, setBnbValue] = useState<CurrencyValue>(undefined);
+  const [solValue, setSolValue] = useState<CurrencyValue>(undefined);
+  const [xrpValue, setXrpValue] = useState<CurrencyValue>(undefined);
+  const [icpValue, setIcpValue] = useState<CurrencyValue>(undefined);
 
-  // useState for currency rate from API
-  const [usdRate, setUsdRate] = useState<number | undefined>(undefined);
-  const [eurRate, setEurRate] = useState<number | undefined>(undefined);
-  const [cnyRate, setCnyRate] = useState<number | undefined>(undefined);
-  const [jpyRate, setJpyRate] = useState<number | undefined>(undefined);
-  const [gbpRate, setGbpRate] = useState<number | undefined>(undefined);
-  const [audRate, setAudRate] = useState<number | undefined>(undefined);
-  const [inrRate, setInrRate] = useState<number | undefined>(undefined);
-  const [brlRate, setBrlRate] = useState<number | undefined>(undefined);
-  const [zarRate, setZarRate] = useState<number | undefined>(undefined);
-  const [chfRate, setChfRate] = useState<number | undefined>(undefined);
-  const [sekRate, setSekRate] = useState<number | undefined>(undefined);
-  const [cadRate, setCadRate] = useState<number | undefined>(undefined);
-  const [rubRate, setRubRate] = useState<number | undefined>(undefined);
-  const [mxnRate, setMxnRate] = useState<number | undefined>(undefined);
-  const [tryRate, setTryRate] = useState<number | undefined>(undefined);
-  const [sarRate, setSarRate] = useState<number | undefined>(undefined);
-  const [myrRate, setMyrRate] = useState<number | undefined>(undefined);
-  const [nzdRate, setNzdRate] = useState<number | undefined>(undefined);
-  const [thbRate, setThbRate] = useState<number | undefined>(undefined);
-  const [phpRate, setPhpRate] = useState<number | undefined>(undefined);
-  const [ngnRate, setNgnRate] = useState<number | undefined>(undefined);
-  const [btcRate, setBtcRate] = useState<number | undefined>(undefined);
-  const [ethRate, setEthRate] = useState<number | undefined>(undefined);
-  const [bnbRate, setBnbRate] = useState<number | undefined>(undefined);
-  const [solRate, setSolRate] = useState<number | undefined>(undefined);
-  const [xrpRate, setXrpRate] = useState<number | undefined>(undefined);
-  const [icpRate, setIcpRate] = useState<number | undefined>(undefined);
+  const fiat = fiatSource.status === "ready" ? fiatSource.data : undefined;
+  const crypto = cryptoSource.status === "ready" ? cryptoSource.data : undefined;
+  const rates: Partial<Record<Currency, number>> = {
+    USD: 1,
+    ...fiat?.results,
+    ...crypto?.results,
+  };
 
-  // List of currencies. This is the order on frontend.
   const currencies: { [key: string]: CurrencyInfo } = {
     USD: {
       name: "USD",
       value: usdValue,
-      rate: usdRate,
+      rate: rates.USD,
       symbol: "$",
       setValue: setUsdValue,
     },
     EUR: {
       name: "EUR",
       value: eurValue,
-      rate: eurRate,
+      rate: rates.EUR,
       symbol: "€",
       setValue: setEurValue,
     },
     CNY: {
       name: "CNY",
       value: cnyValue,
-      rate: cnyRate,
+      rate: rates.CNY,
       symbol: "¥",
       setValue: setCnyValue,
     },
     JPY: {
       name: "JPY",
       value: jpyValue,
-      rate: jpyRate,
+      rate: rates.JPY,
       symbol: "¥",
       setValue: setJpyValue,
     },
     GBP: {
       name: "GBP",
       value: gbpValue,
-      rate: gbpRate,
+      rate: rates.GBP,
       symbol: "£",
       setValue: setGbpValue,
     },
     AUD: {
       name: "AUD",
       value: audValue,
-      rate: audRate,
+      rate: rates.AUD,
       symbol: "A$",
       setValue: setAudValue,
     },
     NZD: {
       name: "NZD",
       value: nzdValue,
-      rate: nzdRate,
+      rate: rates.NZD,
       symbol: "NZ$",
       setValue: setNzdValue,
     },
     INR: {
       name: "INR",
       value: inrValue,
-      rate: inrRate,
+      rate: rates.INR,
       symbol: "₹",
       setValue: setInrValue,
     },
     BRL: {
       name: "BRL",
       value: brlValue,
-      rate: brlRate,
+      rate: rates.BRL,
       symbol: "R$",
       setValue: setBrlValue,
     },
     THB: {
       name: "THB",
       value: thbValue,
-      rate: thbRate,
+      rate: rates.THB,
       symbol: "฿",
       setValue: setThbValue,
     },
     BTC: {
       name: "BTC",
       value: btcValue,
-      rate: btcRate,
+      rate: rates.BTC,
       symbol: "₿",
       setValue: setBtcValue,
     },
     ETH: {
       name: "ETH",
       value: ethValue,
-      rate: ethRate,
+      rate: rates.ETH,
       symbol: "Ξ",
       setValue: setEthValue,
     },
     ZAR: {
       name: "ZAR",
       value: zarValue,
-      rate: zarRate,
+      rate: rates.ZAR,
       symbol: "R",
       setValue: setZarValue,
     },
     CHF: {
       name: "CHF",
       value: chfValue,
-      rate: chfRate,
+      rate: rates.CHF,
       symbol: "CHF",
       setValue: setChfValue,
     },
     SEK: {
       name: "SEK",
       value: sekValue,
-      rate: sekRate,
+      rate: rates.SEK,
       symbol: "kr",
       setValue: setSekValue,
     },
     CAD: {
       name: "CAD",
       value: cadValue,
-      rate: cadRate,
+      rate: rates.CAD,
       symbol: "C$",
       setValue: setCadValue,
     },
     RUB: {
       name: "RUB",
       value: rubValue,
-      rate: rubRate,
+      rate: rates.RUB,
       symbol: "₽",
       setValue: setRubValue,
     },
     MXN: {
       name: "MXN",
       value: mxnValue,
-      rate: mxnRate,
+      rate: rates.MXN,
       symbol: "MX$",
       setValue: setMxnValue,
     },
     TRY: {
       name: "TRY",
       value: tryValue,
-      rate: tryRate,
+      rate: rates.TRY,
       symbol: "₺",
       setValue: setTryValue,
     },
     SAR: {
       name: "SAR",
       value: sarValue,
-      rate: sarRate,
+      rate: rates.SAR,
       symbol: "﷼",
       setValue: setSarValue,
     },
     MYR: {
       name: "MYR",
       value: myrValue,
-      rate: myrRate,
+      rate: rates.MYR,
       symbol: "RM",
       setValue: setMyrValue,
     },
     PHP: {
       name: "PHP",
       value: phpValue,
-      rate: phpRate,
+      rate: rates.PHP,
       symbol: "₱",
       setValue: setPhpValue,
     },
     NGN: {
       name: "NGN",
       value: ngnValue,
-      rate: ngnRate,
+      rate: rates.NGN,
       symbol: "₦",
       setValue: setNgnValue,
     },
     BNB: {
       name: "BNB",
       value: bnbValue,
-      rate: bnbRate,
+      rate: rates.BNB,
       symbol: "BNB",
       setValue: setBnbValue,
     },
     SOL: {
       name: "SOL",
       value: solValue,
-      rate: solRate,
+      rate: rates.SOL,
       symbol: "SOL",
       setValue: setSolValue,
     },
     XRP: {
       name: "XRP",
       value: xrpValue,
-      rate: xrpRate,
+      rate: rates.XRP,
       symbol: "XRP",
       setValue: setXrpValue,
     },
     ICP: {
       name: "ICP",
       value: icpValue,
-      rate: icpRate,
+      rate: rates.ICP,
       symbol: "∞",
       setValue: setIcpValue,
     },
   };
 
-  // fetch data when the page is loaded
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  // fetch data from API
-  const fetchData = async () => {
-    try {
-      setIsDisabled(false);
-      const data = await FetchAPI();
-      setForexData(data);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // refresh data from API
-  const refreshRate = async () => {
-    try {
-      setIsDisabled(true);
-      setTimeout(() => setIsDisabled(false), 1000); // Enable the button after xx seconds
-      const data = await FetchAPI();
-      setForexData(data);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // only the first time forexData changes from null
-  useEffect(() => {
-    if (forexData !== null && !hasForexDataBeenFetched) {
-      setSelectedBase(forexData.results.USD);
-      setHasForexDataBeenFetched(true);
-    }
-  }, [forexData, hasForexDataBeenFetched]);
-
-  // when forexData refreshed (including the first time)
-  useEffect(() => {
-    if (forexData !== null) {
-      setIsLoading(false);
-      setDateUpdate(forexData.updated);
-      setUsdRate(forexData.results.USD);
-      setEurRate(forexData.results.EUR);
-      setCnyRate(forexData.results.CNY);
-      setJpyRate(forexData.results.JPY);
-      setGbpRate(forexData.results.GBP);
-      setAudRate(forexData.results.AUD);
-      setInrRate(forexData.results.INR);
-      setBrlRate(forexData.results.BRL);
-      setZarRate(forexData.results.ZAR);
-      setChfRate(forexData.results.CHF);
-      setSekRate(forexData.results.SEK);
-      setCadRate(forexData.results.CAD);
-      setRubRate(forexData.results.RUB);
-      setMxnRate(forexData.results.MXN);
-      setTryRate(forexData.results.TRY);
-      setSarRate(forexData.results.SAR);
-      setMyrRate(forexData.results.MYR);
-      setNzdRate(forexData.results.NZD);
-      setThbRate(forexData.results.THB);
-      setPhpRate(forexData.results.PHP);
-      setNgnRate(forexData.results.NGN);
-      setBtcRate(forexData.results.BTC);
-      setEthRate(forexData.results.ETH);
-      setBnbRate(forexData.results.BNB);
-      setSolRate(forexData.results.SOL);
-      setXrpRate(forexData.results.XRP);
-      setIcpRate(forexData.results.ICP);
-      setSelectedBase(forexData.results[selectedName]);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [forexData]);
-
-  // reset input
-  const resetInput = async () => {
+  const clearInputs = () => {
     for (const currency of Object.values(currencies)) {
       currency.setValue(0);
     }
   };
 
-  // show loading animation (daisyui)
-  if (forexData === null) {
-    setTimeout(() => setIsLoading(false), 50000); // Enable the button after xx seconds
-    if (isLoading === true) {
-      return (
-        <div className="h-96">
-          <span className="loading loading-dots loading-lg"></span>
-        </div>
-      );
-    } else if (isLoading === false) {
-      return (
-        <>
-          <div className="h-96">
-            <span>Sorry, we cannot fetch the forex data right now!</span>
-            <br />
-            <span>Please come back later.</span>
-            <br />
+  const fiatUnavailable = fiatSource.status === "unavailable";
+  const cryptoUnavailable = cryptoSource.status === "unavailable";
+  const isLoading = fiatSource.status === "loading" || cryptoSource.status === "loading";
 
-            <ul className="my-4">
-              <span>By the way, here are some possible reasons 🤔</span>
-              <li>
-                - FastForex (our data sourse) is not responding. You can check its status{" "}
-                <a className="underline" href="https://www.fastforex.io/">
-                  here
-                </a>
-                .
-              </li>
-              <li>- Your internet connection is not stable.</li>
-            </ul>
-          </div>
-        </>
-      );
-    }
-  }
-
-  // fire when currency is selected
-  const baseCurrency = (currency: CurrencyInfo) => {
-    setSelectedBase(currency.rate);
-    setSelectedName(currency.name);
+  const retryUnavailableRates = () => {
+    if (fiatUnavailable) retryFiat();
+    if (cryptoUnavailable) retryCrypto();
   };
+
+  if (!fiat && !crypto) {
+    return (
+      <div className="h-96">
+        {isLoading ? (
+          <p role="status">Loading rates…</p>
+        ) : (
+          <>
+            <p role="alert">Currency rates are temporarily unavailable.</p>
+            <button type="button" className="btn-xs btn mt-2" onClick={retryUnavailableRates}>
+              Try again
+            </button>
+          </>
+        )}
+      </div>
+    );
+  }
 
   // format for displaying purpose
   const numberWithCommas = (num: { toString: () => string }) => {
@@ -403,23 +317,18 @@ const ForexConverter: React.FC = () => {
     return decimalPart ? `${formattedInteger}.${decimalPart}` : formattedInteger;
   };
 
-  // for meta data
+  const firstFiatDate = fiat?.dates[0];
+  const lastFiatDate = fiat?.dates[fiat.dates.length - 1];
+  const fiatDate = firstFiatDate === lastFiatDate ? firstFiatDate : `${firstFiatDate} – ${lastFiatDate}`;
+  const cryptoUpdated = crypto && new Intl.DateTimeFormat("en", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  }).format(new Date(crypto.updated));
 
-  const utcDateStr = dateUpdate;
-  const localDate = utcDateStr.replace(" ", "T") + "Z";
-  const date = new Date(localDate);
-
-  // Array of month names in English
-  const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-  // Format the date using getUTCFullYear(), getUTCMonth(), getUTCDate(), getUTCHours(), and getUTCMinutes() methods
-  const formattedUTCDate = `${date.getUTCDate()} ${monthNames[date.getUTCMonth()]} ${date.getUTCFullYear()} ${(
-    "0" + date.getUTCHours()
-  ).slice(-2)}:${("0" + date.getUTCMinutes()).slice(-2)} GMT`;
-
-  // total value
+  const selectedBase = rates[selectedName] ?? 1;
   const totalValue = Object.values(currencies).reduce(
-    (sum, { value, rate }) => sum + (value || 0) * ((selectedBase || 0) / (rate || 0)),
+    (sum, { value, rate }) => rate === undefined ? sum : sum + (Number(value) || 0) * (selectedBase / rate),
     0
   );
 
@@ -444,8 +353,9 @@ const ForexConverter: React.FC = () => {
       }`}
     >
       <button
-        onClick={() => baseCurrency(currency)}
-        className={`${
+        disabled={currency.rate === undefined}
+        onClick={() => setSelectedName(currency.name)}
+        className={`disabled:cursor-not-allowed disabled:opacity-50 ${
           selectedName === code
             ? "w-full bg-slate-200 bg-gradient-to-r from-orange-400 from-40% via-red-500 via-50% to-purple-600 to-60% bg-clip-text text-lg font-extrabold italic text-transparent dark:from-yellow-400 dark:via-pink-500 dark:to-indigo-400 md:text-2xl"
             : "w-full text-lg italic text-slate-500 hover:bg-gradient-to-r hover:from-orange-400 hover:from-40% hover:via-red-500 hover:via-50% hover:to-purple-600 hover:to-60% hover:bg-clip-text hover:font-extrabold hover:italic hover:text-transparent hover:dark:from-yellow-400 hover:dark:via-pink-500 hover:dark:to-indigo-400 md:text-2xl"
@@ -461,11 +371,9 @@ const ForexConverter: React.FC = () => {
         defaultValue={undefined}
         value={currency.value ? currency.value.toString() : ""}
         decimalSeparator={"."}
-        placeholder={"0"}
+        placeholder={currency.rate === undefined ? "—" : "0"}
+        disabled={currency.rate === undefined}
         onInputChange={currency.setValue}
-        baseCurrency={function (): void {
-          throw new Error("Function not implemented.");
-        }}
       />
     </div>
   );
@@ -498,22 +406,21 @@ const ForexConverter: React.FC = () => {
         </span>
       </div>
 
+      {(fiatUnavailable || cryptoUnavailable) && (
+        <div className="m-2 text-sm">
+          <span role="status">
+            {fiatUnavailable ? "Fiat rates are temporarily unavailable. USD and crypto still work."
+              : "Crypto prices are temporarily unavailable. Fiat conversion still works."}
+          </span>{" "}
+          <button type="button" className="btn-xs btn no-animation transition-none" onClick={retryUnavailableRates}>
+            Try again
+          </button>
+        </div>
+      )}
       <div className="m-1 py-1">
-        <button onClick={resetInput} className="btn-xs btn mx-1 bg-slate-200">
-          <span className="loading loading-ring loading-xs"></span>
-          Reset Input
+        <button type="button" onClick={clearInputs} className="btn-xs btn no-animation mx-1 bg-slate-200 transition-none">
+          Clear
         </button>
-        {isDisabled ? (
-          <button className="btn-xs btn mx-1 bg-slate-200">
-            <span className="loading loading-ring loading-xs"></span>
-            Rate Update
-          </button>
-        ) : (
-          <button onClick={refreshRate} className="btn-xs btn mx-1 bg-slate-200">
-            <span className="loading loading-ring loading-xs"></span>
-            Rate Update
-          </button>
-        )}
       </div>
       <div className="flex flex-wrap content-start">
         {Object.entries(currencies).slice(0, 12).map(createCurrencyComponent)}
@@ -527,9 +434,19 @@ const ForexConverter: React.FC = () => {
           {Object.entries(currencies).slice(12).map(createCurrencyComponent)}
         </div>
       </details>
-      <div className="m-1 p-1 px-2 text-sm text-slate-500 dark:text-slate-400 md:text-base">✅ {formattedUTCDate}</div>
+      <div className="m-1 p-1 px-2 text-sm text-slate-500 dark:text-slate-400 md:text-base">
+        <p>
+          Fiat rates from <a className="underline" href="https://frankfurter.dev/">Frankfurter</a>{" · "}
+          {fiat ? fiatDate : fiatUnavailable ? "Unavailable" : "Loading…"}
+        </p>
+        <p>
+          Crypto prices from <a className="underline" href="https://www.coinlore.com/">CoinLore</a>{" · "}
+          {crypto ? <time dateTime={crypto.updated}>{cryptoUpdated} UTC</time>
+            : cryptoUnavailable ? "Unavailable" : "Loading…"}
+        </p>
+      </div>
 
-      <SiteFooter currencies={currencies} formattedUTCDate={formattedUTCDate} />
+      <SiteFooter currencies={currencies} />
     </>
   );
 };

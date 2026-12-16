@@ -1,44 +1,27 @@
-async function FetchAPI() {
-  // 両方のAPIからデータを並行して取得
-  const [res1, res2] = await Promise.all([
-    fetch(`/addcurr/api`),
-    fetch(`/addcurr/api2`),
-  ]);
+import type { CryptoCurrency, CryptoRatesResponse, FiatRatesResponse } from "@/types/interfaces";
 
-  // エラーチェック
-  if (!res1.ok || !res2.ok) {
-    throw new Error("Failed to fetch data");
+async function fetchRates<T>(path: string, signal: AbortSignal): Promise<T> {
+  const response = await fetch(path, { signal });
+  if (!response.ok) {
+    throw new Error(`Could not load ${path} (HTTP ${response.status})`);
   }
 
-  // JSONデータを取得
-  const data1 = await res1.json();
-  const data2 = await res2.json();
-
-  // /apiのresultsオブジェクトを保持
-  const forexResults = data1.ForexData.results;
-
-  // /api2のpricesオブジェクトからキーを変換し、値を逆数にする
-  const cryptoPrices =
-    data2 && data2.ForexDataCrypto && data2.ForexDataCrypto.prices
-      ? Object.fromEntries(
-          Object.entries(data2.ForexDataCrypto.prices).map(([key, value]) => [
-            key.split("/")[0], // スラッシュ/以降を削除し、最初の部分だけを使用
-            1 / (value as number), // 値を逆数に変換
-          ])
-        )
-      : {}; // 存在しない場合には空オブジェクト
-
-  // forexResultsとcryptoPricesを統合
-  const mergedResults = {
-    ...forexResults,
-    ...cryptoPrices,
-  };
-
-  // 統合されたデータを含む新しいForexDataオブジェクトを作成
-  return {
-    ...data1.ForexData,
-    results: mergedResults,
-  };
+  return response.json();
 }
 
-export default FetchAPI;
+export async function fetchFiatRates(signal: AbortSignal) {
+  const { ForexData } = await fetchRates<FiatRatesResponse>("/addcurr/api", signal);
+  return ForexData;
+}
+
+export async function fetchCryptoRates(signal: AbortSignal) {
+  const { ForexDataCrypto } = await fetchRates<CryptoRatesResponse>("/addcurr/api2", signal);
+  const { prices, updated } = ForexDataCrypto;
+
+  // The converter uses units per US dollar. CoinLore quotes US dollars per coin.
+  const results = Object.fromEntries(
+    Object.entries(prices).map(([pair, usd]) => [pair.split("/")[0], 1 / usd])
+  ) as Record<CryptoCurrency, number>;
+
+  return { results, updated };
+}

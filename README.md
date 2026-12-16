@@ -20,7 +20,7 @@ Answer with Addcurr: You used 1595.98 USD, so you still have 1404.02 USD / 49,55
 ## Features
 
 - Convert multiple currencies into one currency
-- Real-time data from [FastForex](https://www.fastforex.io/)
+- Fiat reference rates from [Frankfurter](https://frankfurter.dev/) and crypto prices from [CoinLore](https://www.coinlore.com/)
 - 21 hand-picked currencies from 6 continents
   - 🇺🇸USD 🇪🇺EUR 🇨🇳CNY 🇯🇵JPY 🇬🇧GBP 🇦🇺AUD 🇮🇳INR 🇧🇷BRL 🇿🇦ZAR 🇨🇭CHF 🇸🇪SEK 🇨🇦CAD 🇷🇺RUB 🇲🇽MYX 🇹🇷TRY 🇸🇦SAR 🇲🇾MYR 🇳🇿NZD 🇹🇭THB 🇵🇭PHP 🇳🇬NGN
 - 6 top cryptocurrencies (BTC, ETH, BNB, BNB, SOL, XRP and ICP)
@@ -45,7 +45,7 @@ Please join me if you know stuff below. Let's power up Addcurr together 💪
 - [Daisy UI](https://daisyui.com/) CSS Framework
 - [TypeScript](https://www.typescriptlang.org/) Languages
 - [JSX](https://react.dev/learn/writing-markup-with-jsx) Languages
-- [FastForex](https://www.fastforex.io/) API
+- [Frankfurter](https://frankfurter.dev/) and [CoinLore](https://www.coinlore.com/) exchange rate APIs
 - [Vercel](https://vercel.com/) Hosting
 - [react-currency-input-field](https://www.npmjs.com/package/react-currency-input-field) NPM Package
 - [Twemoji](https://twemoji.twitter.com/) Favicon

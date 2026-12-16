@@ -11,7 +11,7 @@ interface InputCurrencyProps {
   decimalSeparator: string;
   value: any;
   defaultValue: string | undefined | number;
-  baseCurrency: () => void;
+  disabled: boolean;
 }
 
 const InputCurrency: React.FC<InputCurrencyProps> = ({
@@ -24,6 +24,7 @@ const InputCurrency: React.FC<InputCurrencyProps> = ({
   defaultValue,
   decimalSeparator,
   placeholder,
+  disabled,
 }) => {
   return (
     <>
@@ -36,11 +37,12 @@ const InputCurrency: React.FC<InputCurrencyProps> = ({
         defaultValue={defaultValue}
         maxLength={13}
         placeholder={placeholder}
+        disabled={disabled}
         decimalSeparator={decimalSeparator}
         decimalsLimit={10}
         autoComplete="off"
         className="my-1 w-full flex-wrap bg-slate-50 text-right
-        text-lg placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-800 md:text-2xl"
+        text-lg placeholder:text-slate-400 disabled:cursor-not-allowed dark:border-slate-700 dark:bg-slate-800 md:text-2xl"
         onValueChange={(v) => {
           if (v !== undefined) {
             onInputChange(v); // 入力値をそのまま渡す

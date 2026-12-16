@@ -10,17 +10,11 @@ declare global {
   }
 }
 
-interface SiteFooterRateProps {
+interface SiteFooterProps {
   currencies: { [key: string]: CurrencyInfo };
 }
 
-interface DateProps {
-  formattedUTCDate: string;
-}
-
-type SiteFooterProps = SiteFooterRateProps & DateProps;
-
-const SiteFooter: React.FC<SiteFooterProps> = ({ currencies, formattedUTCDate }) => {
+const SiteFooter: React.FC<SiteFooterProps> = ({ currencies }) => {
   return (
     <>
       <div className="m-1 p-2 px-1 text-sm text-slate-500 dark:text-slate-400 md:text-base">
@@ -43,23 +37,14 @@ const SiteFooter: React.FC<SiteFooterProps> = ({ currencies, formattedUTCDate })
       <dialog id="information_modal" className="modal dark:text-slate-400">
         <form method="dialog" className="modal-box  bg-slate-50 dark:bg-slate-800">
           <button className="btn-ghost btn-sm btn-circle btn absolute right-2 top-2">✕</button>
-          <h3 className="text-lg font-bold">Reset Input 💥</h3>
+          <h3 className="text-lg font-bold">Clear</h3>
           <p className="py-4">
-            <span>This button will clear all inputs.</span>
+            Clears all entered amounts.
           </p>
-          <h3 className="text-lg font-bold">Rate Update 💁‍♀️</h3>
+          <h3 className="text-lg font-bold">How often do rates update?</h3>
           <p className="py-4">
-            <span>This button preserves your inputs and tries to fetche the latest exchange rates (if available).</span>
-          </p>
-          <h3 className="text-lg font-bold">Data Source 📈</h3>
-          <p className="py-4">
-            <span>
-              Addcurr gets real-time data from{" "}
-              <a className="underline" href="https://www.fastforex.io/">
-                fastFOREX
-              </a>
-              .
-            </span>
+            Fiat rates are published daily or a few times a day depending on the source. Crypto prices update
+            every few minutes.
           </p>
           <h3 className="text-lg font-bold">Pro tip: Copy 📋</h3>
           <p className="py-4">
@@ -72,7 +57,7 @@ const SiteFooter: React.FC<SiteFooterProps> = ({ currencies, formattedUTCDate })
           <button className="btn-ghost btn-sm btn-circle btn absolute right-2 top-2">✕</button>
           <h3 className="text-lg font-bold">Rate 🌐</h3>
           <p className="py-4">
-            ✅ {formattedUTCDate}
+            Units per US dollar
             <br />
             <span>
               {Object.entries(currencies).map(([key, { name, rate }]) => (
